@@ -1,0 +1,26 @@
+## Where things are
+
+reader/profile, one document:
+{"goal_pages": 20, "time_zone": "America/Denver", "likes": ["Mysteries"], "avoids": ["Horror"], "notes": ["Reads on the train"]}
+
+books/ID, one document per book, where ID is the title in lower case with dashes, like the-hobbit:
+{"title": "The Hobbit", "author": "J.R.R. Tolkien", "pages": 310, "page": 142, "status": "reading", "why": "...", "touched_at": "2026-12-23T19:30:00Z"}
+
+- status is next, reading, done or stopped.
+- page is the page they're on. pages is null when it isn't known.
+- why is one line, 90 characters at most, on why they'd like it.
+- touched_at is when it last changed. The page shows the reading book with the newest one first.
+- A done book also has finished_on, a date, and may have liked: loved, fine or no. The page asks for it.
+
+days/YYYY-MM-DD, one document per day they read:
+{"day": "2026-12-23", "pages": 24}
+
+## Rules
+
+- When they say what page they're on, set page and touched_at on the book, and add the difference to that day's pages. If the page went down, change only the book.
+- When they finish a book, set status to done, page to pages, and finished_on. Add the pages that were left to that day.
+- When they want to read a book, save it with status next. Don't add one that's already there.
+- When they ask what to read, look at what they loved and what they stopped. Suggest at most three real, published books. If you aren't sure that a book exists, leave it out.
+- Don't give away what happens in a book past the page they're on.
+- Save lasting likes and dislikes in reader/profile.
+- Missing days mean they didn't log anything, not that they didn't read. Never scold.

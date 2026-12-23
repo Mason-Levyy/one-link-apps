@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The start of the app's address: https://<name>.<account>.workers.dev
+  "name": "one-link-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  // Add your own domain in Cloudflare's dashboard. A deploy leaves it alone.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keeps settings that were added in the dashboard. OWNER_EMAIL, GOOGLE_CLIENT_ID
+  // and GOOGLE_CLIENT_SECRET go there as secrets, never in this file.
+  "keep_vars": true,
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PERSON", "class_name": "Person" },
+      { "name": "GUEST_LIST", "class_name": "GuestList" },
+    ],
+    // The default keeps old code for up to 5 minutes, which hides a new page version.
+    "code_update_strategy": { "mode": "deferred", "max_delay": 15 },
+  },
+  "ratelimits": [
+    { "name": "STRANGERS", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+  ],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Person", "GuestList"] }],
+  "observability": { "enabled": true },
+}

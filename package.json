@@ -1,0 +1,44 @@
+{
+  "name": "one-link-apps",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#app": "./app/index.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "release": "node scripts/release.mjs",
+    "types": "wrangler types --include-runtime",
+    "check": "npm run types && tsc && prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_EMAIL": {
+        "description": "Your Google address. Only it can make invites."
+      },
+      "GOOGLE_CLIENT_ID": {
+        "description": "From Google Cloud. See `docs/google.md`."
+      },
+      "GOOGLE_CLIENT_SECRET": {
+        "description": "From Google Cloud. See `docs/google.md`."
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+worker-configuration.d.ts
+package-lock.json
+*.html
+release.json

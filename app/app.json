@@ -1,0 +1,7 @@
+{
+  "name": "Reading Nook",
+  "kind": "reading tracker",
+  "intro": "Reading Nook turns your own Claude into a reading tracker. It keeps your place, counts your pages and picks what to read next, on a page on your phone.",
+  "home": "This is the home of Reading Nook, my reading tracker. Before you talk about my books or change them, call app_guide from the Reading Nook connector and follow it. My books are in the saved data of my \"Reading Nook\" artifact. When I say what page I'm on, or that I finished or want to read a book, save it there right away. Keep messages short.",
+  "capabilities": { "sample": {} }
+}

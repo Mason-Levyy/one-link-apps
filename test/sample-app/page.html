@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Plant Pal</title>
+<body>
+<!-- one-link -->
+<p id="plants"></p>
+<script>
+oneLink.call("garden_plants").then(({plants}) => { document.getElementById("plants").textContent = plants.join(", "); }, () => {});
+</script>
+</body>
+</html>

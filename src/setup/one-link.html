@@ -1,0 +1,98 @@
+<style>
+#one-link{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#1d4ed8;color:#fff;font:500 15px/1.35 system-ui,sans-serif}
+#one-link[hidden]{display:none}
+#one-link p{flex:1;min-width:0;margin:0}
+#one-link button{flex:none;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#fff;color:#1d4ed8;font:inherit;cursor:pointer}
+#one-link button:disabled{opacity:.6;cursor:default}
+</style>
+<div id="one-link" role="status" hidden></div>
+<script>
+// Supplied by the template: it calls the connector, and offers new versions.
+const oneLink = (() => {
+  // The connector's name exactly as Claude's settings show it. Someone who gave
+  // it another name keeps that name through updates.
+  const CONNECTOR = "CONNECTOR_NAME";
+  const VERSION = "PAGE_VERSION", ACCESS = "PAGE_ACCESS";
+  const bar = document.getElementById("one-link");
+
+  // Resolves to null where this view can't have the capability.
+  const use = name => window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+  const ready = {db: use("db"), mcp: use("mcp"), artifact: use("artifact")};
+
+  // Calls one of this app's own tools and returns its JSON.
+  async function call(tool, input = {}, options) {
+    const mcp = await ready.mcp;
+    if (!mcp) throw {code: "unavailable", message: "Open this page in Claude."};
+    const {payload} = await mcp.callTool(CONNECTOR, tool, input, options);
+    return typeof payload === "string" ? JSON.parse(payload) : payload;
+  }
+
+  // What to show someone when call() fails.
+  const settings = "Claude's Settings, under Connectors";
+  const TROUBLE = {
+    unavailable: "Open this page in Claude, signed in.",
+    needs_reauth: `Sign in to ${CONNECTOR} again in ${settings}.`,
+    server_not_connected: `${CONNECTOR} isn't connected. Connect it in ${settings}.`,
+    selection_required: `You have two connectors named ${CONNECTOR}. Remove one in ${settings}.`,
+    not_in_manifest: "Reload this page and choose Allow.",
+    approval_required: "This page needs your OK. Try again and choose Allow.",
+    consent_required: "This page needs your OK. Try again and choose Allow.",
+    blocked_by_policy: `${CONNECTOR} is switched off for this page in ${settings}.`,
+  };
+  const trouble = e => TROUBLE[e?.code] || (e?.code === "tool_error" && e.message) || "That didn't load. Try again.";
+
+  // An update replaces the page's code. Saved data is kept apart from the code, so
+  // nothing here touches it. The page saves itself with its own "artifact"
+  // capability: a connector the person doesn't have makes Claude ask them for one.
+  let newest = {}, state = "", askedAt = 0;
+  async function lookForNewer() {
+    if (document.hidden || Date.now() - askedAt < 30000) return;
+    askedAt = Date.now();
+    // Never a saved answer, so a new version shows up soon.
+    try { newest = await call("app_status", {}, {cache: false}); draw(); } catch {}
+  }
+  async function draw() {
+    const artifact = await ready.artifact;
+    bar.hidden = !(newest.page_version > VERSION);
+    if (bar.hidden) return;
+    const words = document.createElement("p"), button = document.createElement("button");
+    if (state === "done") words.textContent = "Updated. Reload if nothing changes.";
+    else if (artifact && newest.page_access === ACCESS && state !== "failed") {
+      words.textContent = newest.notes || "New version";
+      button.textContent = state === "working" ? "Updating" : "Update";
+      button.disabled = state === "working";
+      button.onclick = update;
+      return bar.replaceChildren(words, button);
+    } else words.textContent = `New version ready. Send Claude “Update my ${CONNECTOR} page”.`;
+    bar.replaceChildren(words);
+  }
+  async function update() {
+    state = "working"; draw();
+    try {
+      const {content} = await (await ready.mcp).callTool(CONNECTOR, "app_page", {}, {cache: false});
+      const about = JSON.parse(content[0].text), source = content[1].text;
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source)));
+      const sum = [...digest].map(b => b.toString(16).padStart(2, "0")).join("");
+      if (sum !== about.sha256 || about.access !== ACCESS) throw new Error("not the page that was announced");
+      const name = JSON.stringify(CONNECTOR).replaceAll("<", "\\u003c");
+      await (await ready.artifact).publish(source.replace(/const CONNECTOR = ".*?";/, () => `const CONNECTOR = ${name};`));
+      state = "done";
+    } catch (e) {
+      // Another open copy updated first, and Claude is already reloading this one.
+      state = e?.code === "conflict" ? "done" : "failed";
+    }
+    draw();
+  }
+  // Tells Claude which version is running.
+  ready.db.then(async db => {
+    if (!db) return;
+    const doc = db.doc("app/page"), saved = await doc.get();
+    if (!saved.metadata?.fromCache && !(saved.data()?.version >= VERSION)) await doc.set({version: VERSION});
+  }).catch(() => {});
+  ready.mcp.then(mcp => { if (mcp) lookForNewer(); });
+  setInterval(lookForNewer, 60000);
+  document.addEventListener("visibilitychange", lookForNewer);
+
+  return {name: CONNECTOR, version: VERSION, db: ready.db, use, call, trouble};
+})();
+</script>
