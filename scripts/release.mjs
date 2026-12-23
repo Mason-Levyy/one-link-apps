@@ -1,12 +1,14 @@
 // npm run release -- "What changed, in one line"
-// Records the page in app/ as a new version, so everyone is offered it once it's
-// deployed. Does nothing if the page is the same as the last release.
+// Records the deployed app's page as a new version, so everyone is offered it once
+// it's online. Does nothing if the page is the same as the last release. For
+// another app, put its folder first: APP=reading npm run release
 
 import { readFile, writeFile } from "node:fs/promises";
 
-import { fingerprint } from "../src/setup/assemble.ts";
+import { fingerprint } from "../sdk/setup/assemble.ts";
+import { deployed, root } from "./apps.mjs";
 
-const folder = new URL(process.env.APP_FOLDER ?? "../app/", import.meta.url);
+const folder = new URL(`apps/${process.env.APP ?? (await deployed())}/`, root);
 const read = (name, base = folder) => readFile(new URL(name, base), "utf8");
 
 const about = JSON.parse(await read("app.json"));
@@ -14,7 +16,7 @@ const last = await read("release.json").then(JSON.parse, () => ({ version: 0, ac
 const now = await fingerprint(
   about,
   await read("page.html"),
-  await read("../src/setup/one-link.html", import.meta.url),
+  await read("sdk/setup/one-link.html", root),
 );
 
 if (now.page === last.page && now.declares === last.declares) {

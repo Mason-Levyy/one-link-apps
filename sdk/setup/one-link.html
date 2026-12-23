@@ -7,7 +7,7 @@
 </style>
 <div id="one-link" role="status" hidden></div>
 <script>
-// Supplied by the template: it calls the connector, and offers new versions.
+// Supplied by the kit: it calls the connector, and offers new versions.
 const oneLink = (() => {
   // The connector's name exactly as Claude's settings show it. Someone who gave
   // it another name keeps that name through updates.
@@ -27,7 +27,8 @@ const oneLink = (() => {
     return typeof payload === "string" ? JSON.parse(payload) : payload;
   }
 
-  // What to show someone when call() fails.
+  // What to show someone when a call fails. broken() is empty unless the connector
+  // itself is the problem, which stops every call at once.
   const settings = "Claude's Settings, under Connectors";
   const TROUBLE = {
     unavailable: "Open this page in Claude, signed in.",
@@ -39,7 +40,8 @@ const oneLink = (() => {
     consent_required: "This page needs your OK. Try again and choose Allow.",
     blocked_by_policy: `${CONNECTOR} is switched off for this page in ${settings}.`,
   };
-  const trouble = e => TROUBLE[e?.code] || (e?.code === "tool_error" && e.message) || "That didn't load. Try again.";
+  const broken = e => TROUBLE[e?.code] || "";
+  const trouble = e => broken(e) || (e?.code === "tool_error" && e.message) || "That didn't load. Try again.";
 
   // An update replaces the page's code. Saved data is kept apart from the code, so
   // nothing here touches it. The page saves itself with its own "artifact"
@@ -93,6 +95,6 @@ const oneLink = (() => {
   setInterval(lookForNewer, 60000);
   document.addEventListener("visibilitychange", lookForNewer);
 
-  return {name: CONNECTOR, version: VERSION, db: ready.db, use, call, trouble};
+  return {name: CONNECTOR, version: VERSION, db: ready.db, use, call, broken, trouble};
 })();
 </script>

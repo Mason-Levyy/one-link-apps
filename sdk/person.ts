@@ -6,7 +6,7 @@ import app from "#app";
 import { DurableObject } from "cloudflare:workers";
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 
-import type { Access } from "./app";
+import type { Access } from "./define";
 import { ShownError } from "./errors";
 import { GoogleSignInExpired, googleClient, refreshGoogleToken } from "./google";
 import { SERVICES, SERVICE_IDS, isGoogle, knownServices } from "./services";
@@ -106,6 +106,7 @@ export class Person extends DurableObject<Env> {
     };
     return {
       ...this.basics(),
+      link,
       saved,
       save: (value) => this.kv.put(key, value),
       expired,

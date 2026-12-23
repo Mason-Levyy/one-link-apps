@@ -111,7 +111,7 @@ function isOwner(env: Env, email: string): boolean {
 const personFor = (env: Env, id: string) => env.PERSON.get(env.PERSON.idFromName(id));
 const guestList = (env: Env) => env.GUEST_LIST.get(env.GUEST_LIST.idFromName("guests"));
 
-/** The invite in the connector's address, which src/index.ts takes out of it. */
+/** The invite in the connector's address, which worker.ts takes out of it. */
 const inviteIn = (request: Request) => new URL(request.url).searchParams.get("invite");
 
 function isTimeZone(name: string): boolean {

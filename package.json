@@ -1,13 +1,37 @@
 {
   "name": "one-link-apps",
   "version": "0.1.0",
-  "private": true,
+  "description": "A development kit for Claude apps that you share with one link. Each person's own Claude sets the app up in their own account.",
+  "keywords": [
+    "claude",
+    "claude-artifacts",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "cloudflare-workers",
+    "sdk",
+    "template",
+    "ai-apps",
+    "oauth"
+  ],
+  "homepage": "https://github.com/Mason-Levyy/one-link-apps#readme",
+  "bugs": "https://github.com/Mason-Levyy/one-link-apps/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mason-Levyy/one-link-apps.git"
+  },
   "license": "MIT",
+  "author": "Mason Levy",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "imports": {
-    "#app": "./app/index.ts"
+    "#app": "./apps/fitness/index.ts"
   },
   "scripts": {
+    "new": "node scripts/new.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "release": "node scripts/release.mjs",

@@ -9,8 +9,19 @@ takes one free Google Cloud project, owned by whoever runs the app.
    sign in. The homepage is your address, and the privacy policy is `/privacy` on
    it, if Google asks.
 3. On [Data Access](https://console.cloud.google.com/auth/scopes), add `openid` and
-   `https://www.googleapis.com/auth/userinfo.email`. If your app has Google
-   services, add each one's `googleScopes` too, and turn on its API.
+   `https://www.googleapis.com/auth/userinfo.email`. If your app has Google services,
+   add each one's `googleScopes` too, and turn on its API.
+
+   Fit Coach needs the
+   [Google Health API](https://console.cloud.google.com/apis/library/health.googleapis.com)
+   turned on, and these three:
+
+   ```
+   https://www.googleapis.com/auth/googlehealth.sleep.readonly
+   https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly
+   https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly
+   ```
+
 4. [Create a client](https://console.cloud.google.com/auth/clients/create) of type
    **Web application**, with this redirect URI, exactly:
 

@@ -3,7 +3,7 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { callTool, rpc } from "../mcp";
-import app from "../sample-app";
+import app from "../fixture-app";
 
 const ORIGIN = "https://app.test";
 const CALLBACK = "https://claude.ai/api/mcp/auth_callback";

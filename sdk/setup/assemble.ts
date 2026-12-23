@@ -1,9 +1,9 @@
 /** Puts the page people get together, and works out what it declares. Plain
  * functions, because `npm run release` runs them in Node as well. */
 
-import type { About, Release } from "../app";
+import type { About, Release } from "../define";
 
-/** Where the template's own part of the page goes. */
+/** Where the kit's own part of the page goes. */
 export const MARKER = "<!-- one-link -->";
 
 /** This connector's tools that every page needs to update itself. */

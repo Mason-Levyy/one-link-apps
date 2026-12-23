@@ -1,4 +1,4 @@
-/** Everything the template tells Claude. The lessons in here came from watching
+/** Everything the kit tells Claude. The lessons in here came from watching
  * real setups go wrong, so change the wording with care. docs/lessons.md has them. */
 
 import app from "#app";

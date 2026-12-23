@@ -1,0 +1,14 @@
+Save coach/profile, coach/ideas and 14 days of plan/ documents, starting today, in the page's data.
+
+Create these routines, in their time zone, without asking first. Take out any sentence that needs an app they didn't pick. Name them like "Fit Coach morning", so the page's coach can find them.
+
+- Every morning, at their wake-up time: "Call app_guide from the Fit Coach connector and follow it. Read coach/profile, the plan and yesterday's done document from PAGE's saved data. Check my readiness, and yesterday's workouts and food. Adjust today if recovery, yesterday or the notes call for it, and keep 14 days planned. Then message me today's session in two or three lines, with the reason if you changed it, and end with PAGE on its own line. On a rest day, say so in one line. If my last weigh-in was over 7 days ago, ask for one, at most once a week."
+- Every day at 2 PM: "Call app_guide from the Fit Coach connector and follow it. Read today's plan and done document from PAGE's saved data, and today's workouts. If today has a workout and nothing shows I've started, send one short nudge, offer a shorter version, and end with PAGE. Otherwise send nothing."
+- Every evening, 45 minutes before their usual bedtime: "Call app_guide from the Fit Coach connector and follow it. Read today's plan and done document from PAGE's saved data, and today's food. Send one short message with tonight's bedtime. If I finished a workout today, add one line on it and what's next. If no food is logged today, ask me what I ate."
+- Every Sunday at 6 PM: "Call app_guide from the Fit Coach connector and follow it. Review the week from PAGE's saved data and the connector: sessions done against planned, sleep and recovery trend, weight trend, average calories and protein, and one thing to focus on next week. Write fresh workouts to coach/ideas. Keep it short and end with PAGE."
+
+Then schedule one test message for a few minutes from now.
+
+If you can't create routines here, tell them plainly: they have the page and can ask you anything, but nothing will message them by itself. They can add the reminders later by sending "Finish setting up Fit Coach" in Claude Duet.
+
+When you hand it over, mention that they can tap an exercise on the page to set their weight, and that the chat button there answers questions, changes the plan and logs food.

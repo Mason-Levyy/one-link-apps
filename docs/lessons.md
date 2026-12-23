@@ -1,6 +1,6 @@
 # What went wrong in real setups
 
-The template has a fix for each of these. Keep them in mind when you write
+The kit has a fix for each of these. Keep them in mind when you write
 `ask.txt`, `create.txt` and the page.
 
 | What went wrong                                             | What fixed it                                                                                        |
@@ -22,4 +22,4 @@ Three more for your own part:
   later.
 - If the page has a chat, let it do what Claude can do elsewhere. "I can't do that
   here" is the most frustrating answer it can give. Show Undo after each change.
-- Show numbers and buttons, not paragraphs.
+- Show numbers and buttons. Nobody reads a paragraph on a phone screen.

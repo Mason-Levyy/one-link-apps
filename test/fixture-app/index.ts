@@ -1,19 +1,13 @@
-/** A small app that uses everything the reading tracker doesn't: a service with a
- * sign-in form, one from Google, and a tool of its own. It has no home, so it can
- * be set up from any chat. */
+/** A small app for the kit's own tests: a service with a sign-in form, one from
+ * Google, and a tool of its own. It has no home, so any chat can set it up. */
 
-import type { App, Service } from "../../src/app";
-import { ShownError } from "../../src/errors";
+import { type Service, ShownError, defineApp, reply } from "../../sdk";
 import about from "./app.json";
 import ask from "./ask.txt";
 import create from "./create.txt";
 import guide from "./guide.txt";
 import page from "./page.html";
 import release from "./release.json";
-
-const json = (value: unknown) => ({
-  content: [{ type: "text" as const, text: JSON.stringify(value) }],
-});
 
 const garden: Service = {
   name: "Garden Shed",
@@ -31,7 +25,7 @@ const garden: Service = {
       const { token } = saved<{ token: string }>();
       if (token === "old") expired();
       storage.kv.put("plants", ["fern"]);
-      return json({ plants: ["fern"] });
+      return reply({ plants: ["fern"] });
     });
   },
 };
@@ -42,12 +36,12 @@ const calendar: Service = {
   googleScopes: ["https://www.googleapis.com/auth/calendar.readonly"],
   tools(server, { googleToken }) {
     server.registerTool("calendar_away", { description: "Days they're away." }, async () =>
-      json({ token: await googleToken() }),
+      reply({ token: await googleToken() }),
     );
   },
 };
 
-const app: App = {
+export default defineApp({
   about,
   page,
   ask,
@@ -57,8 +51,7 @@ const app: App = {
   services: { garden, calendar },
   tools(server, { timeZone }) {
     server.registerTool("plant_clock", { description: "Their time zone." }, () =>
-      json({ time_zone: timeZone }),
+      reply({ time_zone: timeZone }),
     );
   },
-};
-export default app;
+});

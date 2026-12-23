@@ -2,7 +2,7 @@
 
 import app from "#app";
 
-import type { Service } from "./app";
+import type { Service } from "./define";
 
 export const SERVICES: Record<string, Service> = app.services ?? {};
 export const SERVICE_IDS = Object.keys(SERVICES);

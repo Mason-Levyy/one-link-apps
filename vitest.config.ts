@@ -1,10 +1,11 @@
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
-const project = (name: string, include: string[], app: string) => ({
-  resolve: { alias: { "#app": fileURLToPath(new URL(app, import.meta.url)) } },
+const project = (name: string, folder: string, include: string[]) => ({
+  resolve: { alias: { "#app": fileURLToPath(new URL(`${folder}/index.ts`, import.meta.url)) } },
   plugins: [
     cloudflareTest({
       remoteBindings: false,
@@ -21,13 +22,19 @@ const project = (name: string, include: string[], app: string) => ({
   test: { name, include },
 });
 
-// The template is tested with its own small app, so changing yours can't break
-// those tests. test/app.test.ts then checks whichever app is in app/.
+const apps = readdirSync(new URL("./apps", import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => name);
+
+// The kit is tested with an app of its own, so changing yours can't break those
+// tests. Every app gets the checks in test/app.test.ts and its own tests.
 export default defineConfig({
   test: {
     projects: [
-      project("template", ["test/template/*.test.ts"], "./test/sample-app/index.ts"),
-      project("app", ["test/app.test.ts"], "./app/index.ts"),
+      project("sdk", "./test/fixture-app", ["test/sdk/*.test.ts"]),
+      ...apps.map((name) =>
+        project(name, `./apps/${name}`, ["test/app.test.ts", `apps/${name}/**/*.test.ts`]),
+      ),
     ],
   },
 });

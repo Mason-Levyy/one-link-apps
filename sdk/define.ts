@@ -1,4 +1,4 @@
-/** What a maker writes. The app in app/index.ts has this shape. */
+/** The shape of an app. docs/reference.md goes through it with examples. */
 
 import type { McpServer } from "@modelcontextprotocol/server";
 
@@ -75,6 +75,8 @@ export interface Access {
   env: Env;
   storage: DurableObjectStorage;
   timeZone: string;
+  /** Where the person signs in again. Put it in errors that signing in fixes. */
+  link: string;
   /** What the sign-in form stored. Without a sign-in, Claude gets the link to it. */
   saved<T>(): T;
   /** Replaces what the form stored, such as renewed tokens. */

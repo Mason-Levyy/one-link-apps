@@ -1,13 +1,13 @@
-/** Checks whichever app is in app/. When one fails, its message says what to do. */
+/** Checks one app in apps/. When a check fails, its message says what to do. */
 
 import app from "#app";
 import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
 
-import { MARKER, declarationFor, fingerprint } from "../src/setup/assemble";
-import { joinPage } from "../src/setup/invite";
-import part from "../src/setup/one-link.html";
-import { guide, setupSteps } from "../src/setup/steps";
+import { MARKER, declarationFor, fingerprint } from "../sdk/setup/assemble";
+import { joinPage } from "../sdk/setup/invite";
+import part from "../sdk/setup/one-link.html";
+import { guide, setupSteps } from "../sdk/setup/steps";
 import { rpc } from "./mcp";
 
 const { about, page, release } = app;
@@ -35,7 +35,7 @@ test("the name works everywhere it is used", () => {
 });
 
 test("the page has one place for the update button, before its own scripts", () => {
-  expect(page.split(MARKER), `Put ${MARKER} in app/page.html once`).toHaveLength(2);
+  expect(page.split(MARKER), `Put ${MARKER} in page.html once`).toHaveLength(2);
   const script = page.search(/<script(?![^>]*\bsrc=)/);
   if (script >= 0) expect(page.indexOf(MARKER)).toBeLessThan(script);
   expect(page).toMatch(/^<!doctype html>/i);
@@ -53,10 +53,10 @@ test("the page declares the connector tools it calls, and they exist", async () 
   const names = await toolNames();
   const declared = about.pageTools ?? [];
   expect(names).toEqual(expect.arrayContaining(declared));
-  const called = names.filter((name) => new RegExp(`\\b${name}\\b`).test(page));
-  expect([...declared].sort(), "pageTools in app/app.json must match the page").toEqual(
-    called.sort(),
-  );
+  // The kit declares these two for every page.
+  const own = names.filter((name) => !["app_status", "app_page"].includes(name));
+  const called = own.filter((name) => new RegExp(`\\b${name}\\b`).test(page));
+  expect([...declared].sort(), "pageTools in app.json must match the page").toEqual(called.sort());
 });
 
 test("the page declares the capabilities it uses", () => {

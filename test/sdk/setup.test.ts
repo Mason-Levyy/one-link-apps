@@ -1,12 +1,12 @@
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import { expect, test } from "vitest";
 
-import { registerSetupTools } from "../../src/setup";
-import { assemblePage, declarationFor, fingerprint } from "../../src/setup/assemble";
-import { addLink, joinPage } from "../../src/setup/invite";
-import { PAGE } from "../../src/setup/steps";
+import { registerSetupTools } from "../../sdk/setup";
+import { assemblePage, declarationFor, fingerprint } from "../../sdk/setup/assemble";
+import { addLink, joinPage } from "../../sdk/setup/invite";
+import { PAGE } from "../../sdk/setup/steps";
 import { rpc } from "../mcp";
-import app from "../sample-app";
+import app from "../fixture-app";
 
 const INVITE = "https://app.test/join/a-b_c1";
 const CONNECTOR = "https://app.test/mcp/a-b_c1";
