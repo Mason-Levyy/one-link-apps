@@ -80,7 +80,7 @@ export class HealthClient {
         body: body && JSON.stringify(body),
       });
       if (response.ok) return response.json();
-      const error: Json = await response.json<Json>().catch((): Json => ({}));
+      const error: Json = (await response.json().catch(() => ({}))) as Json;
       if (response.status === 401 && rejected === undefined) {
         rejected = token;
       } else if (RETRY_STATUSES.has(response.status) && attempt < TRIES) {

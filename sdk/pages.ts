@@ -72,7 +72,7 @@ export function homePage(): Response {
   return page(NAME, `<p>This is private. <a href="/privacy">Privacy</a></p>`);
 }
 
-export function privacyPage(): Response {
+export function privacyPage(keeper: string): Response {
   const services = SERVICE_IDS.map(
     (id) => `<li><strong>${escape(SERVICES[id].name)}:</strong> ${escape(SERVICES[id].about)}</li>`,
   );
@@ -84,7 +84,7 @@ export function privacyPage(): Response {
     `<p>${escape(NAME)} is a private connector for a few invited people. The app itself, and what you save in it, is in your own Claude account.</p>
 ${picked}
 <p><strong>What is kept here:</strong> your Google address and account ID, your time zone${services.length ? ", what you picked, the access it grants when you sign in, and what the connector needs to work with it" : ""}.</p>
-<p><strong>Who gets it:</strong> only the Claude account you connect. It is stored with Cloudflare, which runs this service.</p>
+<p><strong>Who gets it:</strong> only the Claude account you connect. It is stored with ${escape(keeper)}.</p>
 <p><strong>Deleting it:</strong> what is stored for your account is deleted after 90 days without use. You can end Google's access at any time in <a href="https://myaccount.google.com/connections">your Google account</a>, or ask the person who invited you to remove you, which deletes everything here at once.</p>`,
   );
 }

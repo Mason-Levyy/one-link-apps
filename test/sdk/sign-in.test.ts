@@ -1,5 +1,4 @@
-import { runInDurableObject } from "cloudflare:test";
-import { env, exports } from "cloudflare:workers";
+import { VISITOR, personOf, send, settings, stored } from "#host";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { callTool, rpc } from "../mcp";
@@ -52,7 +51,7 @@ class Browser {
   private readonly cookies = new Map<string, string>();
 
   async open(url: string, form?: Record<string, string> | string[][]): Promise<Response> {
-    const response = await exports.default.fetch(
+    const response = await send(
       new Request(new URL(url, ORIGIN), {
         method: form ? "POST" : "GET",
         body: form && new URLSearchParams(form),
@@ -71,7 +70,7 @@ class Browser {
 const goesTo = (response: Response) => new URL(response.headers.get("location")!, ORIGIN);
 
 async function register(): Promise<string> {
-  const response = await exports.default.fetch(
+  const response = await send(
     new Request(`${ORIGIN}/register`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -142,7 +141,7 @@ async function tokenFor(
   const back = goesTo(finished);
   expect(back.href).toContain(CALLBACK);
   expect(back.searchParams.get("state")).toBe("from-claude");
-  const response = await exports.default.fetch(
+  const response = await send(
     new Request(`${ORIGIN}/token`, {
       method: "POST",
       body: new URLSearchParams({
@@ -168,14 +167,13 @@ async function connect(browser: Browser, gardenForm: Record<string, string>) {
     authorization: `Bearer ${await tokenFor(clientId, await browser.open("/sign-in/garden", gardenForm))}`,
   };
   return {
-    call: (name: string, args = {}) =>
-      callTool((request) => exports.default.fetch(request), name, args, headers),
+    call: (name: string, args = {}) => callTool(send, name, args, headers),
     headers,
   };
 }
 
 test("Claude is told where to sign in", async () => {
-  const response = await exports.default.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST" }));
+  const response = await send(new Request(`${ORIGIN}/mcp`, { method: "POST" }));
   expect(response.status).toBe(401);
   expect(response.headers.get("www-authenticate")).toContain("oauth-protected-resource");
 });
@@ -214,7 +212,7 @@ test("an expired sign-in leaves the other working", async () => {
     `has expired. To sign in again, open ${ORIGIN}/connect`,
   );
   expect(await call("garden_plants")).toHaveProperty("plants");
-  const person = env.PERSON.get(env.PERSON.idFromName(google.sub));
+  const person = personOf(google.sub);
   await person.keepSignIn("garden", { token: "old" });
   expect((await call("garden_plants")).error).toContain("has expired");
   expect(await person.isConnected("garden")).toBe(false);
@@ -253,20 +251,20 @@ test("an invite's connector address is enough to join, for one Google account", 
   asGuest();
   const { sub } = google;
 
-  const refused = await exports.default.fetch(new Request(connector, { method: "POST" }));
+  const refused = await send(new Request(connector, { method: "POST" }));
   expect(refused.status).toBe(401);
   const metadata = /resource_metadata="([^"]+)"/.exec(refused.headers.get("www-authenticate")!)![1];
-  const described = await exports.default.fetch(new Request(metadata));
+  const described = await send(new Request(metadata));
   expect(await described.json()).toMatchObject({ resource: connector });
 
   const browser = new Browser();
   const { clientId, google: at } = await toGoogle(browser, connector);
   await backFromGoogle(browser, at);
   const token = await tokenFor(clientId, await browser.open("/sign-in/garden", GARDEN), connector);
-  const send = (request: Request) => exports.default.fetch(new Request(connector, request));
+  const toConnector = (request: Request) => send(new Request(connector, request));
   const headers = { authorization: `Bearer ${token}` };
-  expect(await callTool(send, "garden_plants", {}, headers)).toHaveProperty("plants");
-  const { tools } = await rpc(send, "tools/list", {}, headers);
+  expect(await callTool(toConnector, "garden_plants", {}, headers)).toHaveProperty("plants");
+  const { tools } = await rpc(toConnector, "tools/list", {}, headers);
   expect(tools.map((tool: any) => tool.name)).toContain("app_setup");
 
   asGuest("other@example.com");
@@ -330,8 +328,8 @@ test("cancelling a used invite ends access and deletes the data", async () => {
 
   const headers = { authorization: `Bearer ${token}` };
   const request = new Request(`${ORIGIN}/mcp`, { method: "POST", headers });
-  expect((await exports.default.fetch(request)).status).toBe(401);
-  const person = env.PERSON.get(env.PERSON.idFromName(sub));
+  expect((await send(request)).status).toBe(401);
+  const person = personOf(sub);
   expect(await person.services()).toEqual([]);
   const at2 = goesTo(await browser.open("/connect", picking(BOTH)));
   expect((await backFromGoogle(browser, at2)).status).toBe(403);
@@ -369,19 +367,19 @@ test.each([
   const { google: at } = await toGoogle(browser);
   expect((await backFromGoogle(browser, at)).status).toBe(403);
   expect(goesTo(await browser.open("/sign-in/garden")).pathname).toBe("/google");
-  const person = env.PERSON.get(env.PERSON.idFromName(google.sub));
+  const person = personOf(google.sub);
   expect(await person.isConnected("calendar")).toBe(false);
 });
 
 test("nobody gets in without an owner or an invite", async () => {
-  vi.spyOn(env, "OWNER_EMAIL", "get").mockReturnValue("");
+  vi.spyOn(settings, "OWNER_EMAIL", "get").mockReturnValue("");
   const browser = new Browser();
   const { google: at } = await toGoogle(browser);
   expect((await backFromGoogle(browser, at)).status).toBe(403);
 });
 
-test("a Worker without its Google secrets says so", async () => {
-  vi.spyOn(env, "GOOGLE_CLIENT_SECRET", "get").mockReturnValue(undefined);
+test("a deployment without its Google secrets says so", async () => {
+  vi.spyOn(settings, "GOOGLE_CLIENT_SECRET", "get").mockReturnValue(undefined);
   expect(await (await new Browser().open("/connect", picking(BOTH))).text()).toContain(
     "isn&#39;t set up yet",
   );
@@ -408,22 +406,22 @@ test("cancelling returns to Claude", async () => {
 test("the consent page escapes the app's name and can't be framed", async () => {
   const { consent } = await startFromClaude(new Browser());
   expect(consent).toContain("Claude &#60;b&#62;");
-  const home = await exports.default.fetch(new Request(ORIGIN));
+  const home = await send(new Request(ORIGIN));
   expect(home.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
 });
 
 test("search engines are told to leave every address alone", async () => {
   for (const path of ["/", "/privacy", "/mcp", "/join/guess", "/robots.txt", "/register"]) {
-    const response = await exports.default.fetch(new Request(ORIGIN + path));
+    const response = await send(new Request(ORIGIN + path));
     expect(response.headers.get("x-robots-tag")).toContain("noindex");
   }
 });
 
 test("someone hammering the public pages is cut off, and others aren't", async () => {
   const visit = (ip: string) =>
-    exports.default.fetch(
+    send(
       new Request(`${ORIGIN}/connect`, {
-        headers: { "cf-connecting-ip": ip },
+        headers: { [VISITOR]: ip },
         redirect: "manual",
       }),
     );
@@ -444,9 +442,7 @@ test("missing Google permissions are pointed out, and can be left out", async ()
 });
 
 const toolNames = async (headers: Record<string, string>): Promise<string[]> =>
-  (await rpc((r) => exports.default.fetch(r), "tools/list", {}, headers)).tools.map(
-    (tool: any) => tool.name,
-  );
+  (await rpc(send, "tools/list", {}, headers)).tools.map((tool: any) => tool.name);
 
 test("without a Google service, Google is only asked who it is", async () => {
   google.scopes = [];
@@ -464,8 +460,8 @@ test("picks can change, and what was left out is signed out and deleted", async 
   const browser = new Browser();
   const { call, headers } = await connect(browser, GARDEN);
   await call("garden_plants");
-  const person = env.PERSON.get(env.PERSON.idFromName(google.sub));
-  const plants = () => runInDurableObject(person, (_, state) => state.storage.kv.get("plants"));
+  const person = personOf(google.sub);
+  const plants = () => stored(google.sub, "service:garden:plants");
   expect(await plants()).toEqual(["fern"]);
 
   const again = goesTo(await browser.open("/connect", picking(["calendar"])));

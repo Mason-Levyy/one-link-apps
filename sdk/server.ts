@@ -1,34 +1,49 @@
+/** Every request, on any host: Claude's sign-in and tools, and the pages people see. */
+
 import app from "#app";
-import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
+import { OAuthProvider, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 
 import { looksLikeCode } from "./guest-list";
+import type { Host } from "./host";
 import { signInPages } from "./sign-in";
-
-export { GuestList } from "./guest-list";
-export { Person } from "./person";
-
-const mcp = {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const { person } = ctx.props as { person: string };
-    return env.PERSON.get(env.PERSON.idFromName(person)).fetch(request);
-  },
-};
 
 const SESSION_SECONDS = 90 * 86400;
 
 const METADATA = "/.well-known/oauth-protected-resource";
 
-/** Made for each request, because the Worker's address isn't known until it is
- * deployed. The resource is the address Claude was given as the connector's. */
-function provider(origin: string, resourcePath = "/mcp"): OAuthProvider<Env> {
-  return new OAuthProvider<Env>({
+/** The library says it is for Workers. It runs anywhere that has web standards, and
+ * needs only its storage and this much of a Worker's context. */
+interface Context {
+  props: { person: string };
+  waitUntil(work: Promise<unknown>): void;
+  passThroughOnException(): void;
+}
+
+/** On Cloudflare a fetch can't reach private addresses. Elsewhere it might, so Claude
+ * registers itself instead of having us fetch the address it gives. */
+const canFetchStrangers = () =>
+  Boolean(
+    (globalThis as { Cloudflare?: { compatibilityFlags?: Record<string, boolean> } }).Cloudflare
+      ?.compatibilityFlags?.global_fetch_strictly_public,
+  );
+
+/** Made for each request, because the address isn't known until it is deployed. The
+ * resource is the address Claude was given as the connector's. */
+function provider(host: Host, origin: string, resourcePath = "/mcp") {
+  const oauth = new OAuthProvider<any>({
     apiRoute: resourcePath,
-    apiHandler: mcp,
-    defaultHandler: signInPages,
+    apiHandler: {
+      fetch: (request: Request, _: unknown, context: any) =>
+        host.person((context as Context).props.person).fetch(request),
+    },
+    defaultHandler: {
+      fetch: (request: Request, env: { OAUTH_PROVIDER: OAuthHelpers }) =>
+        signInPages(request, { ...host, oauth: env.OAUTH_PROVIDER }),
+    },
     authorizeEndpoint: "/authorize",
     tokenEndpoint: "/token",
     clientRegistrationEndpoint: "/register",
-    clientIdMetadataDocumentEnabled: true,
+    clientIdMetadataDocumentEnabled: canFetchStrangers(),
     resourceMetadata: {
       resource: origin + resourcePath,
       authorization_servers: [origin],
@@ -37,17 +52,18 @@ function provider(origin: string, resourcePath = "/mcp"): OAuthProvider<Env> {
     refreshTokenTTL: SESSION_SECONDS,
     refreshTokenIdleTTL: SESSION_SECONDS,
   });
+  const context: Context = {
+    props: { person: "" },
+    waitUntil: (work) => void work.catch(console.error),
+    passThroughOnException() {},
+  };
+  return (request: Request): Promise<Response> =>
+    oauth.fetch(request, { OAUTH_KV: host.keys }, context as any);
 }
 
-/** Pages anyone can open that write to storage or look something up. The free
- * plan's daily storage writes run out long before its requests do. */
+/** Pages anyone can open that write to storage or look something up. A free plan's
+ * storage runs out long before its requests do. */
 const COSTLY = /^\/(authorize|register|connect|invites?|join\/.*)$/;
-
-async function tooMany(request: Request, env: Env): Promise<boolean> {
-  const visitor = request.headers.get("cf-connecting-ip");
-  if (!visitor || !COSTLY.test(new URL(request.url).pathname)) return false;
-  return !(await env.STRANGERS.limit({ key: visitor })).success;
-}
 
 /** No robots.txt: search engines have to read this header to obey it, and
  * Claude has to be allowed to read invite links. */
@@ -60,7 +76,7 @@ function unlisted(answer: Response): Response {
 /** An invited person's connector address is /mcp/<invite code>. Claude repeats
  * it as the OAuth resource, which brings the invite to the sign-in page. Past
  * that point it is the same connector as /mcp, so every token is for /mcp. */
-async function answer(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function answer(request: Request, host: Host): Promise<Response> {
   const url = new URL(request.url);
   const { origin, pathname, searchParams } = url;
   const inviteIn = (address: string | null, prefix: string) => {
@@ -69,11 +85,11 @@ async function answer(request: Request, env: Env, ctx: ExecutionContext): Promis
   };
 
   if (inviteIn(pathname, `${METADATA}/mcp`)) {
-    return provider(origin, pathname.slice(METADATA.length)).fetch(request, env, ctx);
+    return provider(host, origin, pathname.slice(METADATA.length))(request);
   }
   if (inviteIn(pathname, "/mcp")) {
     url.pathname = "/mcp";
-    const reply = await provider(origin).fetch(new Request(url, request), env, ctx);
+    const reply = await provider(host, origin)(new Request(url, request));
     const challenge = reply.headers.get("www-authenticate");
     if (!challenge) return reply;
     const response = new Response(reply.body, reply);
@@ -99,14 +115,12 @@ async function answer(request: Request, env: Env, ctx: ExecutionContext): Promis
       forwarded = new Request(request, { body: form.toString() });
     }
   }
-  return provider(origin).fetch(forwarded, env, ctx);
+  return provider(host, origin)(forwarded);
 }
 
-export default {
-  async fetch(request, env, ctx) {
-    if (await tooMany(request, env)) {
-      return unlisted(new Response("Too many requests", { status: 429 }));
-    }
-    return unlisted(await answer(request, env, ctx));
-  },
-} satisfies ExportedHandler<Env>;
+export async function serve(request: Request, host: Host): Promise<Response> {
+  if (COSTLY.test(new URL(request.url).pathname) && (await host.tooMany(request))) {
+    return unlisted(new Response("Too many requests", { status: 429 }));
+  }
+  return unlisted(await answer(request, host));
+}

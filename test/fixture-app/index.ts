@@ -19,12 +19,11 @@ const garden: Service = {
       return { token: "garden-token" };
     },
   },
-  clear: (storage) => void storage.kv.delete("plants"),
   tools(server, { saved, expired, storage }) {
-    server.registerTool("garden_plants", { description: "Their plants." }, () => {
-      const { token } = saved<{ token: string }>();
-      if (token === "old") expired();
-      storage.kv.put("plants", ["fern"]);
+    server.registerTool("garden_plants", { description: "Their plants." }, async () => {
+      const { token } = await saved<{ token: string }>();
+      if (token === "old") await expired();
+      await storage.put("plants", ["fern"]);
       return reply({ plants: ["fern"] });
     });
   },

@@ -1,14 +1,27 @@
-/** Who may use this Worker: one invite per person, made by the owner. The first
+/** Who may use this app: one invite per person, made by the owner. The first
  * Google account to sign up with an invite keeps it. */
 
-import { DurableObject } from "cloudflare:workers";
+import type { Box } from "./host";
 
-export interface Invite extends Record<string, SqlStorageValue> {
+export interface Invite {
   code: string;
   name: string;
-  person: string | null;
+  /** The address of the account that joined with it. */
   email: string | null;
 }
+
+/** An invite is under invite/<code>. Once used, who used it is under taken/<code>,
+ * and the code under guest/<person>. */
+interface Made {
+  name: string;
+  at: number;
+}
+interface Taken {
+  person: string;
+  email: string;
+}
+
+export type Guests = Pick<GuestList, "invite" | "invites" | "has" | "admit" | "cancel">;
 
 const CODE = /^[\w-]{22}$/;
 
@@ -29,56 +42,51 @@ function newCode(): string {
     .replaceAll("=", "");
 }
 
-export class GuestList extends DurableObject<Env> {
-  constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env);
-    ctx.storage.sql.exec(
-      "CREATE TABLE IF NOT EXISTS invites (code TEXT PRIMARY KEY, name TEXT, person TEXT UNIQUE, email TEXT)",
-    );
+export class GuestList {
+  constructor(private readonly box: Box) {}
+
+  async invite(name: string): Promise<void> {
+    const made: Made = { name: name.trim().slice(0, 60) || "Guest", at: Date.now() };
+    await this.box.put(`invite/${newCode()}`, made);
   }
 
-  invite(name: string): void {
-    this.ctx.storage.sql.exec(
-      "INSERT INTO invites (code, name) VALUES (?, ?)",
-      newCode(),
-      name.trim().slice(0, 60) || "Guest",
-    );
+  /** Newest first. */
+  async invites(): Promise<Invite[]> {
+    const [made, taken] = await Promise.all([
+      this.box.list<Made>("invite/"),
+      this.box.list<Taken>("taken/"),
+    ]);
+    return [...made]
+      .sort(([, a], [, b]) => b.at - a.at)
+      .map(([key, { name }]) => {
+        const code = key.slice("invite/".length);
+        return { code, name, email: taken.get(`taken/${code}`)?.email ?? null };
+      });
   }
 
-  invites(): Invite[] {
-    return this.ctx.storage.sql
-      .exec<Invite>("SELECT code, name, person, email FROM invites ORDER BY rowid DESC")
-      .toArray();
-  }
-
-  has(code: string): boolean {
-    return this.find("code", code) !== undefined;
+  async has(code: string): Promise<boolean> {
+    return (await this.box.get(`invite/${code}`)) !== undefined;
   }
 
   /** Lets in a guest who already joined, or one whose invite is still unused. */
-  admit(person: string, email: string, code: string | null): boolean {
-    if (this.find("person", person)) return true;
-    const invite = code === null ? undefined : this.find("code", code);
-    if (!invite || invite.person) return false;
-    this.ctx.storage.sql.exec(
-      "UPDATE invites SET person = ?, email = ? WHERE code = ?",
-      person,
-      email,
-      invite.code,
-    );
-    return true;
+  async admit(person: string, email: string, code: string | null): Promise<boolean> {
+    if ((await this.box.get(`guest/${person}`)) !== undefined) return true;
+    if (code === null || !(await this.has(code))) return false;
+    if (!(await this.box.putNew(`taken/${code}`, { person, email } satisfies Taken))) return false;
+    await this.box.put(`guest/${person}`, code);
+    // It may have been cancelled in the meantime.
+    if (await this.has(code)) return true;
+    await this.cancel(code);
+    return false;
   }
 
   /** Returns the person who had joined with the invite, if anyone had. */
-  cancel(code: string): string | null {
-    const invite = this.find("code", code);
-    this.ctx.storage.sql.exec("DELETE FROM invites WHERE code = ?", code);
-    return invite?.person ?? null;
-  }
-
-  private find(column: "code" | "person", value: string): Invite | undefined {
-    return this.ctx.storage.sql
-      .exec<Invite>(`SELECT code, name, person, email FROM invites WHERE ${column} = ?`, value)
-      .toArray()[0];
+  async cancel(code: string): Promise<string | null> {
+    await this.box.delete(`invite/${code}`);
+    const taken = await this.box.get<Taken>(`taken/${code}`);
+    if (!taken) return null;
+    await this.box.delete(`guest/${taken.person}`);
+    await this.box.delete(`taken/${code}`);
+    return taken.person;
   }
 }

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"]
+  },
+  "include": ["assets.d.ts", "node", "vercel", "../test/hosts"],
+  "exclude": ["../test/hosts/cloudflare.ts"]
+}

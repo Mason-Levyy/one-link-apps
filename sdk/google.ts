@@ -2,6 +2,7 @@
  * access to the Google services they picked. */
 
 import { ShownError } from "./errors";
+import type { Settings } from "./host";
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -12,7 +13,7 @@ interface GoogleClient {
   secret: string;
 }
 
-export function googleClient({ GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret }: Env) {
+export function googleClient({ GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret }: Settings) {
   if (!id || !secret) {
     throw new ShownError("This connector isn't set up yet: its Google secrets are missing.");
   }
@@ -57,7 +58,7 @@ async function requestToken(
     method: "POST",
     body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, ...fields }),
   });
-  const body = await response.json<Record<string, any>>().catch((): Record<string, any> => ({}));
+  const body = (await response.json().catch(() => ({}))) as Record<string, any>;
   if (response.ok) return body;
   if (body.error === "invalid_grant") throw new GoogleSignInExpired();
   throw new Error(`Google sign-in failed: ${body.error ?? response.status}`);
@@ -76,7 +77,7 @@ export async function exchangeGoogleCode(
     headers: { authorization: `Bearer ${token.access_token}` },
   });
   if (!response.ok) throw new Error(`Google sign-in failed: ${response.status}`);
-  const user = await response.json<Record<string, any>>();
+  const user = (await response.json()) as Record<string, any>;
   return {
     sub: user.sub,
     email: String(user.email ?? "").toLowerCase(),

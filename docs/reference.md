@@ -65,8 +65,9 @@ export const garden: Service = {
   },
   tools(server, { saved, expired }) {
     server.registerTool("garden_plants", { description: "Their plants." }, async () => {
-      const response = await fetchPlants(saved<{ token: string }>().token);
-      if (response.status === 401) expired();
+      const { token } = await saved<{ token: string }>();
+      const response = await fetchPlants(token);
+      if (response.status === 401) await expired();
       return reply(await response.json());
     });
   },
@@ -76,21 +77,21 @@ export const garden: Service = {
 What `submit` returns is stored for that person, so return tokens and never the
 password. A `ShownError` appears above the form, or goes to Claude if a tool throws it.
 
-`tools` gets the person's own side of the service:
+`tools` gets the person's own side of the service. Everything up to `storage` returns a promise:
 
-| Name                     | What it does                                                               |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `saved()`                | What `submit` returned. If they aren't signed in, Claude gets the link     |
-| `save(value)`            | Replaces it, for example with renewed tokens                               |
-| `expired()`              | Signs them out, and gives Claude the link to sign in again                 |
-| `googleToken(rejected?)` | A working Google token. Pass one that Google just refused to get a new one |
-| `storage`                | This person's Durable Object storage                                       |
-| `timeZone`               | Their time zone, like `America/Denver`                                     |
-| `link`                   | Where they change what's connected                                         |
-| `env`                    | The Worker's bindings and secrets                                          |
+| Name                     | What it does                                                                |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `saved()`                | What `submit` returned. If they aren't signed in, Claude gets the link      |
+| `save(value)`            | Replaces it, for example with renewed tokens                                |
+| `expired()`              | Signs them out, and gives Claude the link to sign in again                  |
+| `googleToken(rejected?)` | A working Google token. Pass one that Google just refused to get a new one  |
+| `storage`                | `get`, `put`, `delete` and `list(prefix)`, for this person and service only |
+| `timeZone`               | Their time zone, like `America/Denver`                                      |
+| `link`                   | Where they change what's connected                                          |
+| `env`                    | The secrets and settings of the deployment                                  |
 
-If the tools store anything, add `clear(storage)`, which deletes it when the person
-signs out or changes account. `apps/fitness/dieting-app` does this.
+`storage` holds anything that JSON can, and works the same on every host. It's emptied
+when the person signs out or changes account. `apps/fitness/dieting-app` uses it.
 
 A tool that needs no sign-in goes in the app's own `tools(server, access)`.
 
@@ -110,4 +111,5 @@ A tool that needs no sign-in goes in the app's own `tools(server, access)`.
 | `npm run new -- "Plant Pal"`        | Starts an app, and makes it the one that's deployed                  |
 | `npm run release -- "What changed"` | Records a new version of the deployed app. `APP=reading` for another |
 | `npm test`, `npm run check`         | Tests, then types and formatting                                     |
-| `npm run dev`, `npm run deploy`     | Runs it on your computer, or puts it online                          |
+| `npm run dev`, `npm run deploy`     | Runs it on your computer, or puts it online, with Cloudflare         |
+| `npm run build`, `npm start`        | The same as a [Node server](../hosts/node/README.md)                 |

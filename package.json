@@ -9,6 +9,7 @@
     "mcp-server",
     "model-context-protocol",
     "cloudflare-workers",
+    "vercel",
     "sdk",
     "template",
     "ai-apps",
@@ -34,9 +35,12 @@
     "new": "node scripts/new.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "build": "node hosts/node/build.mjs",
+    "start": "node --env-file-if-exists=.env dist/server.mjs",
+    "build:vercel": "node hosts/vercel/build.mjs",
     "release": "node scripts/release.mjs",
     "types": "wrangler types --include-runtime",
-    "check": "npm run types && tsc && prettier --check .",
+    "check": "npm run types && tsc && tsc -p hosts && prettier --check .",
     "test": "vitest run"
   },
   "dependencies": {
@@ -47,6 +51,8 @@
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",

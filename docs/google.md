@@ -26,7 +26,7 @@ takes one free Google Cloud project, owned by whoever runs the app.
    **Web application**, with this redirect URI, exactly:
 
    ```
-   https://<name>.<account>.workers.dev/google/callback
+   https://<your address>/google/callback
    ```
 
    Copy its ID and secret. They are the `GOOGLE_CLIENT_ID` and

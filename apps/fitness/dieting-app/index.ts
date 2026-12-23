@@ -6,7 +6,7 @@
  * gives you, and have diary.ts call that API. Never store the password. */
 
 import { type Service, ShownError } from "../../../sdk";
-import { Diary, clearDiary } from "./diary";
+import { Diary } from "./diary";
 import { registerDietTools } from "./tools";
 
 export const dietingApp: Service = {
@@ -23,10 +23,9 @@ export const dietingApp: Service = {
       return { token: "sample" };
     },
   },
-  clear: clearDiary,
   tools: (server, { saved, storage, timeZone }) =>
-    registerDietTools(server, () => {
-      saved(); // Stops here, with the link to sign in, if they haven't.
+    registerDietTools(server, async () => {
+      await saved(); // Stops here, with the link to sign in, if they haven't.
       return new Diary(storage, timeZone);
     }),
 };
