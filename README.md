@@ -1,4 +1,10 @@
+<img src="docs/logo.svg" alt="" width="88">
+
 # One-link apps
+
+[![CI](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c1f34e)](LICENSE)
+[![Runs on Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020)](https://workers.cloudflare.com)
 
 A development kit for Claude apps that you share with one link. You build the app
 once. Each person pastes your link into Claude, and their own Claude sets up their
@@ -10,6 +16,10 @@ This is Fit Coach, the main example. It reads your sleep and workouts from Googl
 Health and your meals from a dieting app, plans two weeks of training, and lets you
 talk to your coach. It's a web app that runs on a Claude artifact. You save it to
 your phone's Home Screen and open it like any other app.
+
+[What people see](#what-its-like-for-the-person-you-send-it-to) ·
+[Make an app](#make-an-app) · [Put it online](#put-it-online) ·
+[How it works](#how-it-works) · [Reference](docs/reference.md)
 
 ## What it's like for the person you send it to
 
@@ -27,7 +37,7 @@ They paste it into Claude, and from there it's buttons:
 3. Claude asks a few questions, like "Main goal?", with the answers as buttons.
 4. Claude makes the page, writes the first two weeks and schedules the morning
    message.
-5. Claude shows them how to add it to their Home Screen of their phone so it feels just like a traditional phone app.
+5. Claude shows them how to add it to the Home Screen of their phone, so it feels just like a traditional phone app.
 
 After that it's theirs. The page, the plan and the chat are saved in their account,
 and it runs on their Claude plan. When you improve the app, they see what changed
@@ -210,4 +220,5 @@ Google or Cloudflare.
 ## Contribute
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the tests and what makes a good
-change. The license is [MIT](LICENSE).
+change, and the [code of conduct](CODE_OF_CONDUCT.md) applies to everyone. The
+license is [MIT](LICENSE).
