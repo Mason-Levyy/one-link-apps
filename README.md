@@ -2,6 +2,7 @@
 
 # One-link apps
 
+[![Make an app with Claude](https://img.shields.io/badge/make%20an%20app-with%20Claude-d97757?logo=claude&logoColor=white)][make]
 [![CI](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c1f34e)](LICENSE)
 [![Runs on Cloudflare, Vercel or Node](https://img.shields.io/badge/runs%20on-Cloudflare%20%7C%20Vercel%20%7C%20Node-5b8def)](#put-it-online)
@@ -64,11 +65,9 @@ of friends, a free plan is enough.
 
 ## Make an app
 
-Paste this into [Claude Code](https://claude.ai/code):
-
-> Make me a one-link app from https://github.com/Mason-Levyy/one-link-apps.
-> Copy it into a new repository of mine and follow its CLAUDE.md. The app I want:
-> (say what it should do)
+[Open Claude Code with the request filled in][make], say what the app should do, and send
+it. The badge at the top of this page does the same. You need a paid Claude plan and a
+GitHub account.
 
 Or do it by hand, with Node 22.18 or later:
 
@@ -223,3 +222,5 @@ Google, Cloudflare or Vercel.
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the tests and what makes a good
 change, and the [code of conduct](CODE_OF_CONDUCT.md) applies to everyone. The
 license is [MIT](LICENSE).
+
+[make]: https://claude.ai/code?prompt=Make%20me%20a%20one-link%20app%20from%20https%3A%2F%2Fgithub.com%2FMason-Levyy%2Fone-link-apps.%20Copy%20it%20into%20a%20new%20repository%20of%20mine%20and%20follow%20its%20CLAUDE.md.%20The%20app%20I%20want%3A%20&repositories=Mason-Levyy/one-link-apps
