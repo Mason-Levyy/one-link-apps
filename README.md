@@ -122,11 +122,11 @@ has every field, the page's functions and the tools.
 
 Pick where it runs. Each guide says what to press and where the secrets go.
 
-| Host                                     | What you need                        | Tried so far                                    |
-| ---------------------------------------- | ------------------------------------ | ----------------------------------------------- |
-| [Cloudflare](hosts/cloudflare/README.md) | A free account                       | The app this kit came from runs here            |
-| [Vercel](hosts/vercel/README.md)         | A free account, with a free database | Automated tests only, not a real deployment yet |
-| [Any Node server](hosts/node/README.md)  | A server with an `https` address     | Automated tests only, not a real deployment yet |
+| Host                                     | What you need                        | Tried so far                                            |
+| ---------------------------------------- | ------------------------------------ | ------------------------------------------------------- |
+| [Cloudflare](hosts/cloudflare/README.md) | A free account                       | An app from this kit, from deploying to setup in Claude |
+| [Vercel](hosts/vercel/README.md)         | A free account, with a free database | Automated tests only, not a real deployment yet         |
+| [Any Node server](hosts/node/README.md)  | A server with an `https` address     | Automated tests only, not a real deployment yet         |
 
 Each one also needs a Google client for the sign-in, which is free and takes a few
 minutes ([docs/google.md](docs/google.md)).

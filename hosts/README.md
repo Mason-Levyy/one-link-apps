@@ -3,11 +3,11 @@
 The kit runs anywhere that has web-standard `Request` and `Response`, and somewhere to
 store data. Each folder here is one place to run it, with its own guide.
 
-| Host                               | What it stores data in         | Tried so far                                    |
-| ---------------------------------- | ------------------------------ | ----------------------------------------------- |
-| [Cloudflare](cloudflare/README.md) | Durable Objects and Workers KV | The app this kit came from runs here            |
-| [Vercel](vercel/README.md)         | Upstash Redis                  | Automated tests only, not a real deployment yet |
-| [Any Node server](node/README.md)  | A SQLite file                  | Automated tests only, not a real deployment yet |
+| Host                               | What it stores data in         | Tried so far                                            |
+| ---------------------------------- | ------------------------------ | ------------------------------------------------------- |
+| [Cloudflare](cloudflare/README.md) | Durable Objects and Workers KV | An app from this kit, from deploying to setup in Claude |
+| [Vercel](vercel/README.md)         | Upstash Redis                  | Automated tests only, not a real deployment yet         |
+| [Any Node server](node/README.md)  | A SQLite file                  | Automated tests only, not a real deployment yet         |
 
 If you put an app online with one of the last two, an issue or a pull request saying
 how it went helps the next person.
