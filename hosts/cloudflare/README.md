@@ -1,6 +1,7 @@
 # Run it on Cloudflare
 
-This is the host the kit was first written for. A group of friends fits its free plan.
+This is the host the kit was first written for, and these steps were last followed with
+a new app in December 2026. A group of friends fits its free plan.
 
 1. In `wrangler.jsonc`, set `name`. It becomes the start of the address,
    `https://<name>.<account>.workers.dev`.
