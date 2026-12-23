@@ -6,7 +6,8 @@ takes one free Google Cloud project, owned by whoever runs the app.
 1. [Create a project](https://console.cloud.google.com/projectcreate).
 2. Press **Get started** on the
    [consent screen](https://console.cloud.google.com/auth/overview). Give it your app's
-   name, because people see it when they sign in, and choose **External**.
+   name, and choose **External**. Until Google verifies the app, its sign-in screen can
+   show your address in place of the name, so tell the people you invite to expect that.
 3. On [Data Access](https://console.cloud.google.com/auth/scopes), press **Add or remove
    scopes**, tick `openid` and `.../auth/userinfo.email`, press **Update**, then **Save**
    at the bottom of the page. If your app has Google services, turn on each one's API
