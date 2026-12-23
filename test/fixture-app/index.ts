@@ -1,0 +1,57 @@
+/** A small app for the kit's own tests: a service with a sign-in form, one from
+ * Google, and a tool of its own. It has no home, so any chat can set it up. */
+
+import { type Service, ShownError, defineApp, reply } from "../../sdk";
+import about from "./app.json";
+import ask from "./ask.txt";
+import create from "./create.txt";
+import guide from "./guide.txt";
+import page from "./page.html";
+import release from "./release.json";
+
+const garden: Service = {
+  name: "Garden Shed",
+  about: "Your list of plants",
+  signIn: {
+    fields: `<label>Password <input name="password" type="password" required></label>`,
+    async submit(form) {
+      if (form.get("password") !== "tomato") throw new ShownError("That password didn't work.");
+      return { token: "garden-token" };
+    },
+  },
+  clear: (storage) => void storage.kv.delete("plants"),
+  tools(server, { saved, expired, storage }) {
+    server.registerTool("garden_plants", { description: "Their plants." }, () => {
+      const { token } = saved<{ token: string }>();
+      if (token === "old") expired();
+      storage.kv.put("plants", ["fern"]);
+      return reply({ plants: ["fern"] });
+    });
+  },
+};
+
+const calendar: Service = {
+  name: "Google Calendar",
+  about: "When you're away",
+  googleScopes: ["https://www.googleapis.com/auth/calendar.readonly"],
+  tools(server, { googleToken }) {
+    server.registerTool("calendar_away", { description: "Days they're away." }, async () =>
+      reply({ token: await googleToken() }),
+    );
+  },
+};
+
+export default defineApp({
+  about,
+  page,
+  ask,
+  create,
+  guide,
+  release,
+  services: { garden, calendar },
+  tools(server, { timeZone }) {
+    server.registerTool("plant_clock", { description: "Their time zone." }, () =>
+      reply({ time_zone: timeZone }),
+    );
+  },
+});

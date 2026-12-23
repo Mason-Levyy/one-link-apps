@@ -1,0 +1,3 @@
+Save reader/profile. Save the book they're reading, if any, with status "reading". Then pick three real, published books that fit what they like, and save each one with status "next" and a reason.
+
+If they wanted a nudge, create one scheduled run, "Reading Nook nudge", every day at the time they picked, in their time zone: "Call app_guide from the Reading Nook connector and follow it. Read today's days document and the books from PAGE's saved data. If I've read today, or I'm not reading anything, send nothing. Otherwise send one short line with the book and the page I'm on, and end with PAGE."

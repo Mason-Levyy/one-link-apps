@@ -1,0 +1,8 @@
+- What they like to read, more than one if they want: "Novels", "Mysteries and thrillers", "Science fiction and fantasy", "History and true stories".
+- Pages a day: "10", "20", "40".
+- A nudge on days they haven't read: "8 PM", "9:30 PM", "No nudge".
+- What they're reading now: "Nothing right now", "I'll tell you". If they tell you, ask which page they're on.
+
+Work these out:
+- A book's author and page count: from what you know, or a web search if you have one. Editions differ, so use a common paperback. If you can't tell, leave pages as null.
+- Time zone: from this conversation. Ask only if you can't tell.

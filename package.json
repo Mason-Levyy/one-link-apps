@@ -1,0 +1,68 @@
+{
+  "name": "one-link-apps",
+  "version": "0.1.0",
+  "description": "A development kit for Claude apps that you share with one link. Each person's own Claude sets the app up in their own account.",
+  "keywords": [
+    "claude",
+    "claude-artifacts",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "cloudflare-workers",
+    "sdk",
+    "template",
+    "ai-apps",
+    "oauth"
+  ],
+  "homepage": "https://github.com/Mason-Levyy/one-link-apps#readme",
+  "bugs": "https://github.com/Mason-Levyy/one-link-apps/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mason-Levyy/one-link-apps.git"
+  },
+  "license": "MIT",
+  "author": "Mason Levy",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "imports": {
+    "#app": "./apps/fitness/index.ts"
+  },
+  "scripts": {
+    "new": "node scripts/new.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "release": "node scripts/release.mjs",
+    "types": "wrangler types --include-runtime",
+    "check": "npm run types && tsc && prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_EMAIL": {
+        "description": "Your Google address. Only it can make invites."
+      },
+      "GOOGLE_CLIENT_ID": {
+        "description": "From Google Cloud. See `docs/google.md`."
+      },
+      "GOOGLE_CLIENT_SECRET": {
+        "description": "From Google Cloud. See `docs/google.md`."
+      }
+    }
+  }
+}

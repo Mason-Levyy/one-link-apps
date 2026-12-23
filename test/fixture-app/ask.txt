@@ -1,0 +1,1 @@
+- How often they are home: "Daily", "Weekends".

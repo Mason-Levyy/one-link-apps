@@ -1,0 +1,25 @@
+{
+  "name": "Fit Coach",
+  "kind": "training coach",
+  "intro": "Fit Coach turns your own Claude into your training coach. It reads the health and food apps you choose, plans your training, and keeps the plan on a page on your phone.",
+  "home": "This is the home of Fit Coach, my training coach. Before you talk about my training, sleep or food, or change my plan, call app_guide from the Fit Coach connector and follow it. My plan is in the saved data of my \"Fit Coach\" artifact, so read it and change it there. When I say what I ate, how I feel or that something hurts, act on it right away. Keep messages short.",
+  "capabilities": { "sample": {} },
+  "pageTools": [
+    "app_guide",
+    "health_readiness",
+    "health_sleep",
+    "health_activity",
+    "health_workouts",
+    "diet_get_day",
+    "diet_get_trends",
+    "diet_search_food",
+    "diet_log_food",
+    "diet_modify_food",
+    "diet_delete_food",
+    "diet_restore_food",
+    "diet_log_weight"
+  ],
+  "otherConnectors": [
+    { "server": "Claude Code Remote", "tools": ["list_triggers", "update_trigger"] }
+  ]
+}

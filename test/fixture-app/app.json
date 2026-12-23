@@ -1,0 +1,6 @@
+{
+  "name": "Plant Pal",
+  "kind": "plant diary",
+  "intro": "Plant Pal keeps track of when to water your plants.",
+  "pageTools": ["garden_plants"]
+}

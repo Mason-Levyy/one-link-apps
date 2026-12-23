@@ -1,0 +1,9 @@
+## Where things are
+
+counter/today, one document:
+{"what": "Glasses of water", "count": 3}
+
+## Rules
+
+- When they say they did it again, add one to count.
+- When they want to start over, set count to 0.
