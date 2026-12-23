@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/Mason-Levyy/one-link-apps/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c1f34e)](LICENSE)
-[![Runs on Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020)](https://workers.cloudflare.com)
+[![Runs on Cloudflare, Vercel or Node](https://img.shields.io/badge/runs%20on-Cloudflare%20%7C%20Vercel%20%7C%20Node-5b8def)](#put-it-online)
 
 A development kit for Claude apps that you share with one link. You build the app
 once. Each person pastes your link into Claude, and their own Claude sets up their
@@ -59,7 +59,8 @@ updates. That's what this kit adds:
 | Versions, and an Update button in every page                |                                                |
 
 There is no central app and no shared database of what people do in it. Your part
-is one small server on Cloudflare, which fits its free plan for a group of friends.
+is one small server. Run it on Cloudflare, Vercel or a server of your own. For a group
+of friends, a free plan is enough.
 
 ## Make an app
 
@@ -120,19 +121,20 @@ has every field, the page's functions and the tools.
 
 ## Put it online
 
-1. In `wrangler.jsonc`, set `name`. It becomes the start of the address,
-   `https://<name>.<account>.workers.dev`.
-2. Run `npm run deploy`, or connect your copy in Cloudflare under
-   [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages),
-   which then deploys every push to `main`.
-3. Follow [docs/google.md](docs/google.md) with that address. It takes a few
-   minutes and gives you a client ID and secret.
-4. Add three secrets, in the Worker's **Settings > Variables and Secrets** or with
-   `npx wrangler secret put <name>`: `OWNER_EMAIL` (your Google address),
-   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+Pick where it runs. Each guide says what to press and where the secrets go.
 
-If you want your own domain, add it under **Settings > Domains & Routes** before
-step 3. Everyone's connector keeps the address they joined with.
+| Host                                     | What you need                        | Tried so far                                    |
+| ---------------------------------------- | ------------------------------------ | ----------------------------------------------- |
+| [Cloudflare](hosts/cloudflare/README.md) | A free account                       | The app this kit came from runs here            |
+| [Vercel](hosts/vercel/README.md)         | A free account, with a free database | Automated tests only, not a real deployment yet |
+| [Any Node server](hosts/node/README.md)  | A server with an `https` address     | Automated tests only, not a real deployment yet |
+
+Each one also needs a Google client for the sign-in, which is free and takes a few
+minutes ([docs/google.md](docs/google.md)).
+
+**Prefer another platform?** I'd appreciate a pull request that adds it.
+[hosts/README.md](hosts/README.md) says how. It comes down to a small storage file and
+a guide, and the kit's tests then run on your host too.
 
 ## Invite people
 
@@ -166,10 +168,10 @@ flowchart LR
   subgraph account["Their Claude account"]
     claude -->|makes and looks after| page["The page: an artifact<br>with its own saved data"]
   end
-  claude -->|connector| worker["Your Worker"]
-  page -->|connector| worker
-  worker --> person["Their own storage:<br>sign-ins and time zone"]
-  worker --> services["Google Health,<br>a dieting app"]
+  claude -->|connector| server["Your server"]
+  page -->|connector| server
+  server --> person["Their own storage:<br>sign-ins and time zone"]
+  server --> services["Google Health,<br>a dieting app"]
 ```
 
 1. `/join/<code>` is the invite page. A person can read it, and it has a section of
@@ -183,10 +185,10 @@ flowchart LR
 4. While the page is open, it asks `app_status` for a newer version about once a
    minute.
 
-Each person has their own Durable Object, which holds their time zone, their
-sign-ins to outside services and anything your services store. It deletes itself
-after 90 days without use. The guest list is one more, with each invite's name and
-code and the Google account that joined.
+Each person has their own part of the storage, which holds their time zone, their
+sign-ins to outside services and anything your services store. It's deleted after 90
+days without use. The guest list has each invite's name and code and the Google
+account that joined.
 
 [docs/lessons.md](docs/lessons.md) has what went wrong in real setups, and what the
 kit does about it.
@@ -199,7 +201,6 @@ kit does about it.
   That is why everyone gets their own copy.
 - Google shows an "unverified app" warning when an app asks for sensitive access,
   and allows up to 100 people until it's verified.
-- It runs on Cloudflare for now. Vercel is next.
 
 ## Trust
 
@@ -215,7 +216,7 @@ each update really changes. Don't ask for more access than the page uses. You ru
 the server that holds their sign-ins, so read [SECURITY.md](SECURITY.md) first.
 
 Fit Coach isn't medical advice, and this project isn't affiliated with Anthropic,
-Google or Cloudflare.
+Google, Cloudflare or Vercel.
 
 ## Contribute
 

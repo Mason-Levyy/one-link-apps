@@ -1,6 +1,6 @@
 /** One person's food diary, kept in their own storage. */
 
-import { ShownError } from "../../../sdk";
+import { ShownError, type Storage } from "../../../sdk";
 import { addDays, todayIn } from "../google-health/dates";
 import { FOODS, type Food } from "./foods";
 
@@ -13,35 +13,25 @@ const CALORIE_GOAL = 2200;
 const TREND_DAYS = 30;
 const GRAMS: Record<string, number> = { g: 1, gram: 1, oz: 28.35, ounce: 28.35, lb: 453.6 };
 
-type Row = Record<string, SqlStorageValue> & {
+/** Under eaten/<entry_id>. An entry_id starts with its day and time, so entries come
+ * back in the order they were logged. */
+interface Eaten {
   entry_id: string;
   day: string;
   meal: Meal;
   food_id: string;
   quantity: number;
-};
+  /** Removed entries stay, so they can be put back. */
+  removed?: boolean;
+}
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** Removed entries stay until the diary is cleared, so they can be put back. */
-const TABLES = `
-CREATE TABLE IF NOT EXISTS eaten (entry_id TEXT PRIMARY KEY, day TEXT, meal TEXT, food_id TEXT, quantity REAL, removed INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS weights (day TEXT PRIMARY KEY, lb REAL);`;
-
-export function clearDiary(storage: DurableObjectStorage): void {
-  storage.sql.exec("DROP TABLE IF EXISTS eaten; DROP TABLE IF EXISTS weights;");
-}
-
 export class Diary {
-  private readonly sql: SqlStorage;
-
   constructor(
-    storage: DurableObjectStorage,
+    private readonly storage: Storage,
     private readonly timeZone: string,
-  ) {
-    this.sql = storage.sql;
-    this.sql.exec(TABLES);
-  }
+  ) {}
 
   /** The day asked for, or today where the person is. */
   day(day?: string): string {
@@ -52,88 +42,102 @@ export class Diary {
     return day;
   }
 
-  summary(day: string) {
-    const diary = this.sql
-      .exec<Row>("SELECT * FROM eaten WHERE day = ? AND removed = 0 ORDER BY rowid", day)
-      .toArray()
-      .map(view);
-    const total = (key: "calories" | "protein" | "carbs" | "fat") =>
-      round(diary.reduce((sum, row) => sum + row[key], 0));
-    const calories = total("calories");
+  async summary(day: string) {
+    const [eaten, weight] = await Promise.all([
+      this.storage.list<Eaten>(`eaten/${day}`),
+      this.storage.get<number>(`weight/${day}`),
+    ]);
+    const diary = [...eaten.values()].filter(({ removed }) => !removed).map(view);
+    const nutrition = add(diary);
     return {
       day,
-      // Nothing logged is unknown, not zero.
-      nutrition: diary.length
-        ? { calories, protein: total("protein"), carbs: total("carbs"), fat: total("fat") }
-        : null,
+      nutrition,
       goals: { calories: CALORIE_GOAL },
-      remaining: { calories: round(CALORIE_GOAL - calories) },
-      weight: this.weight(day),
+      remaining: { calories: round(CALORIE_GOAL - (nutrition?.calories ?? 0)) },
+      weight: weight ?? null,
       diary,
     };
   }
 
-  log(food_id: string, meal: Meal, day: string, size: { amount?: string; quantity?: number }) {
-    const quantity = size.amount ? servings(foodWith(food_id), size.amount) : (size.quantity ?? 1);
+  async log(
+    food_id: string,
+    meal: Meal,
+    day: string,
+    size: { amount?: string; quantity?: number },
+  ) {
+    const food = foodWith(food_id);
+    const quantity = size.amount ? servings(food, size.amount) : (size.quantity ?? 1);
     checkQuantity(quantity);
-    foodWith(food_id);
-    const entry_id = crypto.randomUUID();
-    this.sql.exec(
-      "INSERT INTO eaten (entry_id, day, meal, food_id, quantity) VALUES (?, ?, ?, ?, ?)",
-      ...[entry_id, day, meal, food_id, quantity],
-    );
-    return view(this.entry(entry_id));
+    const entry_id = `${day}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    const entry: Eaten = { entry_id, day, meal, food_id, quantity };
+    await this.keep(entry);
+    return view(entry);
   }
 
   /** Returns the entry as it was. */
-  change(entry_id: string, { quantity, meal }: { quantity?: number; meal?: Meal }) {
-    const was = this.entry(entry_id);
+  async change(entry_id: string, { quantity, meal }: { quantity?: number; meal?: Meal }) {
+    const was = await this.entry(entry_id);
     if (quantity !== undefined) checkQuantity(quantity);
-    this.sql.exec(
-      "UPDATE eaten SET quantity = ?, meal = ? WHERE entry_id = ?",
-      ...[quantity ?? was.quantity, meal ?? was.meal, entry_id],
-    );
+    await this.keep({ ...was, quantity: quantity ?? was.quantity, meal: meal ?? was.meal });
     return { ...view(was), day: was.day };
   }
 
-  remove(entry_id: string, removed: boolean) {
-    const entry = this.entry(entry_id, !removed);
-    this.sql.exec("UPDATE eaten SET removed = ? WHERE entry_id = ?", Number(removed), entry_id);
+  async remove(entry_id: string, removed: boolean) {
+    const entry = await this.entry(entry_id, !removed);
+    await this.keep({ ...entry, removed });
     return { ...view(entry), day: entry.day };
   }
 
-  setWeight(day: string, lb: number): void {
-    this.sql.exec("INSERT OR REPLACE INTO weights (day, lb) VALUES (?, ?)", day, lb);
+  async setWeight(day: string, lb: number): Promise<void> {
+    await this.storage.put(`weight/${day}`, lb);
   }
 
-  trend(metric: Metric, end: string) {
+  async trend(metric: Metric, end: string) {
     const start = addDays(end, 1 - TREND_DAYS);
-    const table = metric === "weight" ? "weights" : "eaten WHERE removed = 0";
-    const days = this.sql
-      .exec<{ day: string }>(`SELECT DISTINCT day FROM ${table} ORDER BY day`)
-      .toArray()
-      .map(({ day }) => day)
-      .filter((day) => day >= start && day <= end);
-    return days.map((day) => ({
-      day,
-      value: metric === "weight" ? this.weight(day) : this.summary(day).nutrition![metric],
-    }));
+    const values = metric === "weight" ? await this.weights() : await this.totals(metric);
+    return [...values]
+      .filter(([day]) => day >= start && day <= end)
+      .map(([day, value]) => ({ day, value }));
   }
 
-  private weight(day: string): number | null {
-    const [row] = this.sql.exec<{ lb: number }>("SELECT lb FROM weights WHERE day = ?", day);
-    return row?.lb ?? null;
+  private async weights(): Promise<Map<string, number>> {
+    const saved = await this.storage.list<number>("weight/");
+    return new Map([...saved].map(([key, lb]) => [key.slice("weight/".length), lb]));
   }
 
-  private entry(entry_id: string, removed = false): Row {
-    const [row] = this.sql.exec<Row>(
-      "SELECT * FROM eaten WHERE entry_id = ? AND removed = ?",
-      entry_id,
-      Number(removed),
+  private async totals(metric: Exclude<Metric, "weight">): Promise<Map<string, number>> {
+    const eaten = [...(await this.storage.list<Eaten>("eaten/")).values()];
+    const days = Map.groupBy(
+      eaten.filter(({ removed }) => !removed),
+      ({ day }) => day,
     );
-    if (!row) throw new ShownError("There is no such entry. Read the day again.");
-    return row;
+    return new Map([...days].map(([day, rows]) => [day, add(rows.map(view))![metric]]));
   }
+
+  private async keep(entry: Eaten): Promise<void> {
+    await this.storage.put(`eaten/${entry.entry_id}`, entry);
+  }
+
+  private async entry(entry_id: string, removed = false): Promise<Eaten> {
+    const entry = await this.storage.get<Eaten>(`eaten/${entry_id}`);
+    if (!entry || Boolean(entry.removed) !== removed) {
+      throw new ShownError("There is no such entry. Read the day again.");
+    }
+    return entry;
+  }
+}
+
+/** Nothing logged is unknown, not zero. */
+function add(rows: ReturnType<typeof view>[]) {
+  const total = (key: "calories" | "protein" | "carbs" | "fat") =>
+    round(rows.reduce((sum, row) => sum + row[key], 0));
+  if (!rows.length) return null;
+  return {
+    calories: total("calories"),
+    protein: total("protein"),
+    carbs: total("carbs"),
+    fat: total("fat"),
+  };
 }
 
 function foodWith(id: string): Food {
@@ -158,7 +162,7 @@ function servings(food: Food, amount: string): number {
   return (Number(count) * grams) / food.grams;
 }
 
-function view({ entry_id, meal, food_id, quantity }: Row) {
+function view({ entry_id, meal, food_id, quantity }: Eaten) {
   const food = foodWith(food_id);
   return {
     entry_id,

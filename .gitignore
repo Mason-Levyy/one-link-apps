@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 worker-configuration.d.ts
+.vercel/
+dist/
+data/
+.env

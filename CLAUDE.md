@@ -1,12 +1,12 @@
 # One-link apps
 
-A development kit for Claude apps that are shared with one link. A Cloudflare Worker
+A development kit for Claude apps that are shared with one link. A small server
 gives out invite links. Someone pastes one into Claude, and their Claude sets the app
 up in their own account. README.md explains the parts, and docs/reference.md has
 every field.
 
 - `sdk/` is the kit. `apps/` has one folder per app. `#app` in package.json says which
-  one is deployed.
+  one is deployed. `hosts/` has a folder for each place it can run.
 
 ## When someone wants an app
 
@@ -19,7 +19,7 @@ in short messages, and don't list the steps ahead.
    its name, with three suggestions.
 3. Run `npm run new -- "Its name"` and work in the folder it makes. Read
    `apps/reading` for how the pieces fit, `apps/fitness` for outside services, and
-   docs/lessons.md for what to avoid. Leave `sdk/` alone, so they can take updates
+   docs/lessons.md for what to avoid. Leave `sdk/` and `hosts/` alone, so they can take updates
    to it.
    - `app.json`: give it a `home` only if Claude should keep helping after setup, with
      reminders or a chat. Without one, setup works from any chat.
@@ -34,10 +34,12 @@ in short messages, and don't list the steps ahead.
 4. Delete the new app's `release.json`, and run `npm run release`. Then run `npm test`
    and `npm run check`, and look at the page in a browser at phone width.
 5. Show them a picture of the page, and change what they want changed.
-6. Put it online with README.md's steps. They have to sign in to Cloudflare and make
-   the Google client themselves. Give them one link and one thing to do at a time,
-   with the real address filled in. Have them put the secrets in Cloudflare
-   themselves. Never ask for a secret in the chat, and never commit one.
+6. Put it online with the guide in `hosts/`. Suggest Cloudflare unless they already
+   use something else, because the app this kit
+   came from runs there. They have to sign in
+   to the host and make the Google client themselves. Give them one link and one thing to do at a time,
+   with the real address filled in. Have them put the secrets in the
+   host's settings themselves. Never ask for a secret in the chat, and never commit one.
 7. Give them the link to `/invites`, and suggest they invite themselves first.
 
 ## Changing an app that's in use

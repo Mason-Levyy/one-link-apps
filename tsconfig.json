@@ -8,7 +8,9 @@
     "noUnusedLocals": true,
     "noEmit": true,
     "skipLibCheck": true,
+    "paths": { "#host": ["./test/hosts/cloudflare.ts"] },
     "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["apps", "sdk", "test", "worker-configuration.d.ts"]
+  "include": ["apps", "sdk", "test", "hosts/cloudflare", "worker-configuration.d.ts"],
+  "exclude": ["test/hosts"]
 }

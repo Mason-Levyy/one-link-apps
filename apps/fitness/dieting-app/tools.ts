@@ -16,7 +16,7 @@ const entry_id = z.string().describe("From diet_get_day");
 const meal = z.enum(MEALS);
 
 /** `open` returns the person's diary, or throws when they aren't signed in. */
-export function registerDietTools(server: McpServer, open: () => Diary): void {
+export function registerDietTools(server: McpServer, open: () => Promise<Diary>): void {
   server.registerTool(
     "diet_get_day",
     {
@@ -26,9 +26,9 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ date }),
       annotations: READS,
     },
-    ({ date }) => {
-      const diary = open();
-      return reply(diary.summary(diary.day(date)));
+    async ({ date }) => {
+      const diary = await open();
+      return reply(await diary.summary(diary.day(date)));
     },
   );
 
@@ -40,9 +40,9 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ metric: z.enum(METRICS) }),
       annotations: READS,
     },
-    ({ metric }) => {
-      const diary = open();
-      return reply({ metric, points: diary.trend(metric, diary.day()) });
+    async ({ metric }) => {
+      const diary = await open();
+      return reply({ metric, points: await diary.trend(metric, diary.day()) });
     },
   );
 
@@ -54,8 +54,8 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ query: z.string(), limit: z.int().min(1).max(25).default(5) }),
       annotations: READS,
     },
-    ({ query, limit }) => {
-      open();
+    async ({ query, limit }) => {
+      await open();
       const results = searchFoods(query)
         .slice(0, limit)
         .map(({ id, serving, grams, name, ...macros }) => ({
@@ -83,11 +83,11 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       }),
       annotations: ADDS,
     },
-    ({ food_id, meal, date, amount, quantity }) => {
-      const diary = open();
+    async ({ food_id, meal, date, amount, quantity }) => {
+      const diary = await open();
       const day = diary.day(date);
-      const logged = diary.log(food_id, meal, day, { amount, quantity });
-      return reply({ logged, day: diary.summary(day) });
+      const logged = await diary.log(food_id, meal, day, { amount, quantity });
+      return reply({ logged, day: await diary.summary(day) });
     },
   );
 
@@ -103,10 +103,10 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       }),
       annotations: CHANGES,
     },
-    ({ entry_id, quantity, new_meal }) => {
-      const diary = open();
-      const before = diary.change(entry_id, { quantity, meal: new_meal });
-      return reply({ before, day: diary.summary(before.day) });
+    async ({ entry_id, quantity, new_meal }) => {
+      const diary = await open();
+      const before = await diary.change(entry_id, { quantity, meal: new_meal });
+      return reply({ before, day: await diary.summary(before.day) });
     },
   );
 
@@ -118,10 +118,10 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ entry_id }),
       annotations: CHANGES,
     },
-    ({ entry_id }) => {
-      const diary = open();
-      const deleted = diary.remove(entry_id, true);
-      return reply({ deleted, day: diary.summary(deleted.day) });
+    async ({ entry_id }) => {
+      const diary = await open();
+      const deleted = await diary.remove(entry_id, true);
+      return reply({ deleted, day: await diary.summary(deleted.day) });
     },
   );
 
@@ -133,10 +133,10 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ entry_id }),
       annotations: ADDS,
     },
-    ({ entry_id }) => {
-      const diary = open();
-      const restored = diary.remove(entry_id, false);
-      return reply({ restored, day: diary.summary(restored.day) });
+    async ({ entry_id }) => {
+      const diary = await open();
+      const restored = await diary.remove(entry_id, false);
+      return reply({ restored, day: await diary.summary(restored.day) });
     },
   );
 
@@ -148,10 +148,10 @@ export function registerDietTools(server: McpServer, open: () => Diary): void {
       inputSchema: z.object({ weight: z.number().min(50).max(1000), date }),
       annotations: CHANGES,
     },
-    ({ weight, date }) => {
-      const diary = open();
+    async ({ weight, date }) => {
+      const diary = await open();
       const day = diary.day(date);
-      diary.setWeight(day, weight);
+      await diary.setWeight(day, weight);
       return reply({ day, weight });
     },
   );

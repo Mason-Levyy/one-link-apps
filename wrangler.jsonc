@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // The start of the app's address: https://<name>.<account>.workers.dev
   "name": "one-link-app",
-  "main": "sdk/worker.ts",
+  "main": "hosts/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
   // Add your own domain in Cloudflare's dashboard. A deploy leaves it alone.

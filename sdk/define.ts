@@ -2,6 +2,8 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 
+import type { Settings, Storage } from "./host";
+
 export interface App {
   about: About;
   /** The page, with a <!-- one-link --> line where the update button goes. */
@@ -59,8 +61,6 @@ export interface Service {
   /** For any other service: its sign-in form. */
   signIn?: SignInForm;
   tools(server: McpServer, access: Access): void;
-  /** Deletes what the tools stored, when someone signs out or changes account. */
-  clear?(storage: DurableObjectStorage): void;
 }
 
 export interface SignInForm {
@@ -72,17 +72,20 @@ export interface SignInForm {
 
 /** One person's side of a service. Everything here is theirs alone. */
 export interface Access {
-  env: Env;
-  storage: DurableObjectStorage;
+  /** Your settings and secrets, by name. */
+  env: Settings;
+  /** What the tools want to keep. It is deleted when the person signs out or changes
+   * account. */
+  storage: Storage;
   timeZone: string;
   /** Where the person signs in again. Put it in errors that signing in fixes. */
   link: string;
   /** What the sign-in form stored. Without a sign-in, Claude gets the link to it. */
-  saved<T>(): T;
+  saved<T>(): Promise<T>;
   /** Replaces what the form stored, such as renewed tokens. */
-  save(value: unknown): void;
+  save(value: unknown): Promise<void>;
   /** Signs them out, and gives Claude the link to sign in again. */
-  expired(): never;
+  expired(): Promise<never>;
   /** An access token for Google. `rejected` is one that Google just refused. */
   googleToken(rejected?: string): Promise<string>;
 }
