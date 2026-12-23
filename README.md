@@ -31,7 +31,7 @@ They paste it into Claude, and from there it's buttons:
 
 After that it's theirs. The page, the plan and the chat are saved in their account,
 and it runs on their Claude plan. When you improve the app, they see what changed
-and an Update button and they are able to up-version their artifact with any fixes that you have created. 
+and an Update button and they are able to up-version their artifact with any fixes that you have created.
 
 ## Why sharing an artifact isn't enough
 
