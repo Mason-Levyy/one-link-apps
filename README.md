@@ -11,10 +11,6 @@ Health and your meals from a dieting app, plans two weeks of training, and lets 
 talk to your coach. It's a web app that runs on a Claude artifact. You save it to
 your phone's Home Screen and open it like any other app.
 
-> **Early.** The method comes from a private fitness app that runs on a real
-> account. This kit and its examples pass their tests, which use a stand-in for
-> Google, but nobody has set up an app from it for real yet.
-
 ## What it's like for the person you send it to
 
 They need a phone and a paid Claude plan. You send them this:
@@ -31,11 +27,11 @@ They paste it into Claude, and from there it's buttons:
 3. Claude asks a few questions, like "Main goal?", with the answers as buttons.
 4. Claude makes the page, writes the first two weeks and schedules the morning
    message.
-5. Claude shows them how to add it to their Home Screen.
+5. Claude shows them how to add it to their Home Screen of their phone so it feels just like a traditional phone app.
 
 After that it's theirs. The page, the plan and the chat are saved in their account,
 and it runs on their Claude plan. When you improve the app, they see what changed
-and an Update button. An update leaves what they saved alone.
+and an Update button and they are able to up-version their artifact with any fixes that you have created. 
 
 ## Why sharing an artifact isn't enough
 
