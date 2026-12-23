@@ -1,0 +1,35 @@
+name: A setup went wrong
+description: Someone pasted an invite link, and Claude got stuck or did the wrong thing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Leave out invite links, names, emails and anything private from the chat.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The step it got to, and what Claude said or did there.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where they pasted the link
+      options:
+        - Claude app on iPhone
+        - Claude app on Android
+        - Claude desktop app
+        - claude.ai in a browser
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app
+      placeholder: Fit Coach, Reading Nook, or your own

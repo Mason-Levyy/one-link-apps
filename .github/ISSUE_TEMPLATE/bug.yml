@@ -1,0 +1,20 @@
+name: Something in the kit is broken
+description: The server, the commands, the Update button or an example
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and how to make it happen again
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error or log
+      description: Take out secrets, invite links and emails first.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Node version and commit

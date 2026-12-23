@@ -1,0 +1,10 @@
+name: Idea
+description: A feature, a service, an example app or another place to run it
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like to do, and what stops you now
+    validations:
+      required: true
